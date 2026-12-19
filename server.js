@@ -1,8 +1,10 @@
 import express from "express";
-import db from "./db.js";
 import authRouter from "./routes/auth.route.js";
+import adminRouter from "./routes/admin.route.js";
+import { UPLOAD_DIR, PUBLIC_PREFIX } from "./utils/uploads.js";
 import dotenv from 'dotenv';
 import cors from "cors";
+import { connectMongo } from "./config/mongo.js";
 
 
 dotenv.config();
@@ -26,6 +28,10 @@ app.use(cors({
 
 app.use(express.json());
 app.use(authRouter)
+app.use("/admin", adminRouter);
+
+// Uploaded product photos (temporary local storage until we move to cloud storage).
+app.use(PUBLIC_PREFIX, express.static(UPLOAD_DIR, { maxAge: "7d" }));
 
 
 
@@ -41,6 +47,14 @@ app.get("/",(req,res)=>{
 
 
 
+// Connect to MongoDB first so no request is served without a database.
+try {
+  await connectMongo();
+} catch (error) {
+  console.error("Couldn't connect to MongoDB:", error.message);
+  process.exit(1);
+}
+
 app.listen(port, () => {
-  console.log("🚀 Server is listening on port 8000");
+  console.log(`🚀 Server is listening on port ${port}`);
 });
