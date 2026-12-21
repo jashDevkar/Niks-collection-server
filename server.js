@@ -1,10 +1,11 @@
 import express from "express";
 import authRouter from "./routes/auth.route.js";
 import adminRouter from "./routes/admin.route.js";
-import { UPLOAD_DIR, PUBLIC_PREFIX } from "./utils/uploads.js";
+import shopRouter from "./routes/shop.route.js";
 import dotenv from 'dotenv';
 import cors from "cors";
 import { connectMongo } from "./config/mongo.js";
+import { ok, fail } from "./utils/respond.js";
 
 
 dotenv.config();
@@ -16,7 +17,7 @@ const port = process.env.PORT ?? 8000;
 
 app.use(cors({
   origin: "*",
-  methods: ["GET", "POST", "PUT", "DELETE"],
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
   credentials: true, 
 }));
 
@@ -29,19 +30,26 @@ app.use(cors({
 app.use(express.json());
 app.use(authRouter)
 app.use("/admin", adminRouter);
+app.use("/shop", shopRouter);
 
-// Uploaded product photos (temporary local storage until we move to cloud storage).
-app.use(PUBLIC_PREFIX, express.static(UPLOAD_DIR, { maxAge: "7d" }));
-
-
+// Product photos and videos are stored on Cloudinary (utils/uploads.js), so nothing is served from disk.
 
 
 
-app.get("/",(req,res)=>{
 
 
-  res.send("Niks-Collection server is spinning up");
-})
+app.get("/", (_req, res) => ok(res, { message: "Niks-Collection server is spinning up" }));
+
+// Unknown address: answer in the same { status, error, data } shape as everything else.
+app.use((_req, res) => fail(res, 404, "There's nothing at this address."));
+
+// Anything that slipped through: broken JSON in a request, or a bug. Never Express's HTML page.
+app.use((err, _req, res, _next) => {
+  if (err?.type === "entity.parse.failed") return fail(res, 400, "The request body isn't valid JSON.");
+  if (err?.type === "entity.too.large") return fail(res, 413, "The request is too large.");
+  console.error("Unhandled error:", err);
+  return fail(res, 500, "Something went wrong on the server. Try again.");
+});
 
 
 
