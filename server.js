@@ -13,6 +13,9 @@ dotenv.config();
 const app = express();
 
 const port = process.env.PORT ?? 8000;
+// On the AWS server HOST=127.0.0.1, so only nginx (on the same machine) can reach it.
+// Left unset (locally) it listens on every address, as before.
+const host = process.env.HOST || "0.0.0.0";
 
 
 app.use(cors({
@@ -63,6 +66,6 @@ try {
   process.exit(1);
 }
 
-app.listen(port, () => {
-  console.log(`🚀 Server is listening on port ${port}`);
+app.listen(port, host, () => {
+  console.log(`🚀 Server is listening on ${host}:${port}`);
 });
